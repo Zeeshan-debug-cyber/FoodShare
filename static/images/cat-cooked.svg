@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/>
+      <stop offset="100%" stop-color="#d1fae5"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="380" fill="url(#bg)"/>
+  <circle cx="300" cy="205" r="108" fill="#ffffff" stroke="#16a34a" stroke-width="6"/>
+  <circle cx="300" cy="205" r="82" fill="#f0fdf4" stroke="#86efac" stroke-width="3"/>
+  <path d="M250 215 Q300 155 350 215 Z" fill="#16a34a"/>
+  <circle cx="282" cy="192" r="10" fill="#f59e0b"/>
+  <circle cx="316" cy="196" r="8" fill="#ef4444"/>
+  <path d="M275 130 Q282 110 272 95" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 124 Q308 102 298 85" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M325 130 Q332 110 322 95" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
+  <text x="300" y="346" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#14532d">Cooked Meal</text>
+</svg>
+

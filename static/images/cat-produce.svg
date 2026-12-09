@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#bbf7d0"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="380" fill="url(#bg)"/>
+  <circle cx="255" cy="205" r="64" fill="#ef4444"/>
+  <path d="M255 141 Q270 112 290 120 Q276 144 255 141" fill="#15803d"/>
+  <circle cx="345" cy="212" r="58" fill="#f97316"/>
+  <path d="M345 154 Q362 128 380 138 Q364 158 345 154" fill="#16a34a"/>
+  <ellipse cx="300" cy="238" rx="68" ry="38" fill="#22c55e"/>
+  <text x="300" y="346" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#14532d">Fruits &amp; Vegetables</text>
+</svg>
+

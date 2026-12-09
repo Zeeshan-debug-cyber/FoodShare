@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}My Profile | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="fs-card p-4 text-center">
+                <div class="fs-brand-icon mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.8rem;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <h4 class="fw-bold mb-1">{{ user.name }}</h4>
+                <p class="text-muted small mb-2">{{ user.email }}</p>
+                <span class="fs-role-pill d-inline-block mb-3">{{ user.role }}</span>
+
+                <div class="border-top pt-3 text-start small d-grid gap-2">
+                    <div><i class="bi bi-building text-success me-2"></i><strong>Organization:</strong> {{ user.organization or 'Not set' }}</div>
+                    <div><i class="bi bi-telephone text-success me-2"></i><strong>Phone:</strong> {{ user.phone or 'Not set' }}</div>
+                    <div><i class="bi bi-geo-alt text-success me-2"></i><strong>Address:</strong> {{ user.address or 'Not set' }}</div>
+                    <div><i class="bi bi-calendar3 text-success me-2"></i><strong>Joined:</strong> {{ user.created_formatted }}</div>
+                </div>
+            </div>
+
+            <div class="fs-card p-4 mt-4">
+                <h6 class="fw-bold mb-3">Activity Summary</h6>
+                <div class="d-grid gap-2 small">
+                    {% if user.role == 'Donor' %}
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Donations Submitted</span>
+                            <strong>{{ summary.donations_submitted }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Assigned / Collected</span>
+                            <strong class="text-success">{{ summary.donations_assigned }}</strong>
+                        </div>
+                    {% elif user.role in ['NGO', 'Requester'] %}
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Pickup Requests Sent</span>
+                            <strong>{{ summary.requests_sent }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Approved Pickups</span>
+                            <strong class="text-success">{{ summary.requests_approved }}</strong>
+                        </div>
+                    {% else %}
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Total Platform Users</span>
+                            <strong>{{ summary.total_users }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Total Donations</span>
+                            <strong class="text-success">{{ summary.total_donations }}</strong>
+                        </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Feedback Shared</span>
+                        <strong>{{ summary.feedback_count }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="fs-card p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-pencil-square text-success me-2"></i>Update Profile Information</h5>
+                <form method="POST" action="{{ url_for('profile_page') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="update_profile">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="profName" class="form-label fw-semibold">Full Name</label>
+                            <input type="text" class="form-control" id="profName" name="name" value="{{ user.name }}" minlength="2" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="profEmail" class="form-label fw-semibold">Email (Read-Only)</label>
+                            <input type="email" class="form-control bg-light" id="profEmail" value="{{ user.email }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="profPhone" class="form-label fw-semibold">Phone Number</label>
+                            <input type="tel" class="form-control" id="profPhone" name="phone" value="{{ user.phone }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="profOrg" class="form-label fw-semibold">Organization</label>
+                            <input type="text" class="form-control" id="profOrg" name="organization" value="{{ user.organization }}">
+                        </div>
+                        <div class="col-12">
+                            <label for="profAddr" class="form-label fw-semibold">Address / Service Area</label>
+                            <input type="text" class="form-control" id="profAddr" name="address" value="{{ user.address }}">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success mt-3">
+                        <i class="bi bi-check2 me-1"></i>Save Changes
+                    </button>
+                </form>
+            </div>
+
+            <div class="fs-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-key-fill text-success me-2"></i>Change Password</h5>
+                <form method="POST" action="{{ url_for('profile_page') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="change_password">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="currPw" class="form-label fw-semibold">Current Password</label>
+                            <input type="password" class="form-control" id="currPw" name="current_password" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="newPw" class="form-label fw-semibold">New Password</label>
+                            <input type="password" class="form-control" id="newPw" name="new_password" minlength="6" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="confPw" class="form-label fw-semibold">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confPw" name="confirm_password" minlength="6" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-outline-success mt-3">
+                        <i class="bi bi-shield-check me-1"></i>Update Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

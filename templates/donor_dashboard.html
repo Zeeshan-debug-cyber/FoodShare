@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% block title %}Donor Dashboard | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <span class="fs-role-pill mb-2 d-inline-block"><i class="bi bi-box2-heart me-1"></i>Donor Portal</span>
+            <h2 class="fw-extrabold mb-1">Welcome, {{ current_user.name }}</h2>
+            <p class="text-muted mb-0">Submit surplus food listings, upload photos, and track admin approvals and pickups.</p>
+        </div>
+        <button class="btn btn-success" type="button" data-bs-toggle="collapse" data-bs-target="#newDonationPanel" aria-expanded="true">
+            <i class="bi bi-plus-circle me-2"></i>Add Food Donation
+        </button>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="fs-stat-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Total Submitted</span>
+                    <span class="fs-stat-icon bg-success-subtle text-success"><i class="bi bi-box-seam"></i></span>
+                </div>
+                <div class="h3 fw-extrabold mb-0" id="statTotal">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="fs-stat-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Pending Review</span>
+                    <span class="fs-stat-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></span>
+                </div>
+                <div class="h3 fw-extrabold mb-0" id="statPending">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="fs-stat-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Approved / Live</span>
+                    <span class="fs-stat-icon bg-success-subtle text-success"><i class="bi bi-check-circle"></i></span>
+                </div>
+                <div class="h3 fw-extrabold mb-0" id="statApproved">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="fs-stat-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small fw-semibold">Assigned / Collected</span>
+                    <span class="fs-stat-icon bg-primary-subtle text-primary"><i class="bi bi-truck"></i></span>
+                </div>
+                <div class="h3 fw-extrabold mb-0" id="statAssigned">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Donation Form -->
+    <div class="collapse show mb-5" id="newDonationPanel">
+        <div class="fs-card p-4 p-md-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold mb-0"><i class="bi bi-plus-square-fill text-success me-2"></i>Submit New Food Donation</h4>
+                <span class="small text-muted">Status starts as <strong>Pending</strong> until Admin approval</span>
+            </div>
+
+            <form id="donorDonationForm" enctype="multipart/form-data">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="foodName" class="form-label fw-semibold">Food Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="foodName" name="food_name"
+                               placeholder="e.g. Vegetable Biryani &amp; Raita" minlength="2" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="foodCategory" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                        <select class="form-select" id="foodCategory" name="category" required>
+                            {% for cat in food_categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="foodQuantity" class="form-label fw-semibold">Quantity <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="foodQuantity" name="quantity"
+                               placeholder="e.g. 25 meal boxes / 10 kg" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="foodFreshness" class="form-label fw-semibold">Freshness <span class="text-danger">*</span></label>
+                        <select class="form-select" id="foodFreshness" name="freshness" required>
+                            {% for level in freshness_levels %}
+                            <option value="{{ level }}">{{ level }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="packedDate" class="form-label fw-semibold">Packed / Prepared Date</label>
+                        <input type="date" class="form-control" id="packedDate" name="packed_date">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="expiryDate" class="form-label fw-semibold">Expiry Date &amp; Time <span class="text-danger">*</span></label>
+                        <input type="datetime-local" class="form-control" id="expiryDate" name="expiry_date" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="pickupLocation" class="form-label fw-semibold">Pickup Location <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="pickupLocation" name="location"
+                               placeholder="Street, Landmark, Area, City" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="donorContact" class="form-label fw-semibold">Contact Details <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="donorContact" name="contact"
+                               value="{{ current_user.phone }}" placeholder="+91 98765 43210" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="foodAllergens" class="form-label fw-semibold">Allergens</label>
+                        <input type="text" class="form-control" id="foodAllergens" name="allergens"
+                               placeholder="e.g. Nuts, Dairy, Gluten (or None)">
+                    </div>
+
+                    <div class="col-md-7">
+                        <label for="foodNotes" class="form-label fw-semibold">Additional Notes</label>
+                        <textarea class="form-control" id="foodNotes" name="notes" rows="4"
+                                  placeholder="Storage instructions, packaging details, best pickup window..."></textarea>
+                    </div>
+                    <div class="col-md-5">
+                        <label for="foodImage" class="form-label fw-semibold">Upload Food Image (Optional, Max 5 MB)</label>
+                        <div class="fs-upload-box">
+                            <input type="file" class="form-control form-control-sm mb-2" id="foodImage" name="food_image"
+                                   accept=".png,.jpg,.jpeg,.webp,.gif">
+                            <div id="imagePreviewWrap" class="d-none mt-2">
+                                <img id="imagePreview" src="" alt="Preview" class="rounded-3 border" style="max-height: 110px; max-width: 100%; object-fit: cover;">
+                            </div>
+                            <div class="small text-muted" id="imageHint">PNG, JPG, WEBP or GIF up to 5 MB.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <button type="reset" class="btn btn-light border" id="resetDonationFormBtn">Clear Form</button>
+                    <button type="submit" class="btn btn-success px-4" id="submitDonationBtn">
+                        <i class="bi bi-cloud-upload me-2"></i>Submit Donation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Submitted Donations Section -->
+    <div class="fs-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <h4 class="fw-bold mb-0"><i class="bi bi-list-check text-success me-2"></i>My Submitted Donations</h4>
+            <div class="d-flex flex-wrap gap-2">
+                <input type="search" class="form-control form-control-sm" id="donorSearch"
+                       placeholder="Search food name or location..." style="width: 230px;">
+                <select class="form-select form-select-sm" id="donorStatusFilter" style="width: 160px;">
+                    <option value="All">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Requested">Assigned</option>
+                    <option value="Collected">Collected</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover fs-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Food Item</th>
+                        <th>Quantity &amp; Freshness</th>
+                        <th>Expiry</th>
+                        <th>Donation Status</th>
+                        <th>Pickup Request Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="donorDonationsBody">
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">Loading your donations...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    let myDonations = [];
+
+    // Set sensible default dates
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const packedInput = document.getElementById("packedDate");
+    if (packedInput && !packedInput.value) packedInput.value = todayStr;
+
+    const expiryInput = document.getElementById("expiryDate");
+    if (expiryInput && !expiryInput.value) {
+        const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+        const localIso = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        expiryInput.value = localIso;
+    }
+
+    // Image preview + client size check
+    const imgInput = document.getElementById("foodImage");
+    const previewWrap = document.getElementById("imagePreviewWrap");
+    const previewImg = document.getElementById("imagePreview");
+    imgInput.addEventListener("change", () => {
+        const file = imgInput.files[0];
+        if (!file) {
+            previewWrap.classList.add("d-none");
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            FoodShare.toast("Selected image exceeds the 5 MB limit.", "danger");
+            imgInput.value = "";
+            previewWrap.classList.add("d-none");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            previewWrap.classList.remove("d-none");
+        };
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById("resetDonationFormBtn").addEventListener("click", () => {
+        previewWrap.classList.add("d-none");
+    });
+
+    function renderDonations() {
+        const q = document.getElementById("donorSearch").value.trim().toLowerCase();
+        const st = document.getElementById("donorStatusFilter").value;
+
+        const filtered = myDonations.filter((d) => {
+            const matchQ = !q || d.food_name.toLowerCase().includes(q) || d.location.toLowerCase().includes(q);
+            const matchS = st === "All" || d.status === st;
+            return matchQ && matchS;
+        });
+
+        const tbody = document.getElementById("donorDonationsBody");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No donations match your criteria.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map((d) => {
+            let pickupInfo = `<span class="text-muted small">Awaiting approval</span>`;
+            if (d.status === "Approved") {
+                pickupInfo = d.pending_request_count > 0
+                    ? `<span class="badge bg-info-subtle text-info-emphasis rounded-pill">${d.pending_request_count} request(s) pending Admin review</span>`
+                    : `<span class="text-muted small">Open for NGO requests</span>`;
+            } else if (d.status === "Requested" || d.status === "Collected") {
+                pickupInfo = `<div class="small fw-semibold text-success"><i class="bi bi-person-check me-1"></i>${FoodShare.escapeHtml(d.requester_name || "Assigned")} (${FoodShare.escapeHtml(d.requester_role || "")})</div>`;
+            } else if (d.status === "Rejected") {
+                pickupInfo = `<span class="text-danger small">${FoodShare.escapeHtml(d.admin_remarks || "Rejected by Admin")}</span>`;
+            }
+
+            return `
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <img src="${FoodShare.escapeHtml(d.img_url)}" alt="${FoodShare.escapeHtml(d.food_name)}"
+                                 class="rounded-3 border" style="width: 56px; height: 56px; object-fit: cover;"
+                                 onerror="this.src='/static/images/cat-cooked.svg'">
+                            <div>
+                                <div class="fw-bold">${FoodShare.escapeHtml(d.food_name)}</div>
+                                <div class="small text-muted">${FoodShare.escapeHtml(d.category)} &bull; ${FoodShare.escapeHtml(d.location)}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">${FoodShare.escapeHtml(d.quantity)}</div>
+                        <div class="small text-muted">${FoodShare.escapeHtml(d.freshness)}</div>
+                    </td>
+                    <td class="small">${FoodShare.escapeHtml(d.expiry_formatted)}</td>
+                    <td>${FoodShare.statusBadge(d.status)}</td>
+                    <td>${pickupInfo}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="/donations/${d.id}" class="btn btn-sm btn-outline-success" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            ${d.status === "Requested" ? `
+                                <button class="btn btn-sm btn-success" onclick="markCollected(${d.id})" title="Mark Collected">
+                                    <i class="bi bi-bag-check"></i>
+                                </button>` : ""}
+                            ${(d.status === "Pending" || d.status === "Rejected") ? `
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteDonation(${d.id})" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>` : ""}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    async function loadDonorDonations() {
+        try {
+            myDonations = await FoodShare.api("/api/donations?mine=1");
+            document.getElementById("statTotal").textContent = myDonations.length;
+            document.getElementById("statPending").textContent = myDonations.filter((d) => d.status === "Pending").length;
+            document.getElementById("statApproved").textContent = myDonations.filter((d) => d.status === "Approved").length;
+            document.getElementById("statAssigned").textContent = myDonations.filter((d) => ["Requested", "Collected"].includes(d.status)).length;
+            renderDonations();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    }
+
+    document.getElementById("donorDonationForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("submitDonationBtn");
+        btn.disabled = true;
+        try {
+            const formData = new FormData(e.target);
+            const res = await FoodShare.api("/api/donations", {
+                method: "POST",
+                body: formData,
+            });
+            FoodShare.toast(res.message, "success");
+            e.target.reset();
+            previewWrap.classList.add("d-none");
+            if (packedInput) packedInput.value = todayStr;
+            if (expiryInput) {
+                const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+                expiryInput.value = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            }
+            await loadDonorDonations();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    window.deleteDonation = async (id) => {
+        if (!confirm("Delete this donation listing?")) return;
+        try {
+            const res = await FoodShare.api(`/api/donations/${id}`, { method: "DELETE" });
+            FoodShare.toast(res.message, "info");
+            await loadDonorDonations();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.markCollected = async (id) => {
+        if (!confirm("Confirm that this food donation has been picked up / collected?")) return;
+        try {
+            const res = await FoodShare.api(`/api/donations/${id}/complete`, { method: "POST" });
+            FoodShare.toast(res.message, "success");
+            await loadDonorDonations();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    document.getElementById("donorSearch").addEventListener("input", renderDonations);
+    document.getElementById("donorStatusFilter").addEventListener("change", renderDonations);
+    document.addEventListener("DOMContentLoaded", loadDonorDonations);
+})();
+</script>
+{% endblock %}
+

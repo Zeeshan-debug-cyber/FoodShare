@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="380" fill="url(#bg)"/>
+  <rect x="235" y="125" width="90" height="160" rx="14" fill="#ffffff" stroke="#16a34a" stroke-width="5"/>
+  <path d="M235 155 L280 110 L325 155" fill="#bbf7d0" stroke="#16a34a" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="340" y="175" width="44" height="110" rx="10" fill="#22c55e"/>
+  <text x="300" y="346" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#14532d">Dairy &amp; Beverages</text>
+</svg>
+

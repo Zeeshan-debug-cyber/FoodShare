@@ -1,0 +1,576 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <span class="fs-role-pill mb-2 d-inline-block"><i class="bi bi-shield-fill-check me-1"></i>Administrator Console</span>
+            <h2 class="fw-extrabold mb-1">FoodShare Operations &amp; Moderation</h2>
+            <p class="text-muted mb-0">Verify donations, assign single pickup partners, manage users, and oversee community feedback.</p>
+        </div>
+        <button class="btn btn-outline-success" id="adminRefreshBtn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh All Data
+        </button>
+    </div>
+
+    <!-- Required Statistics Grid -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold">Total Users</div>
+                <div class="h3 fw-extrabold mb-0" id="stUsers">0</div>
+                <div class="small text-muted mt-1">
+                    D: <span id="stDonors">0</span> | NGO: <span id="stNgos">0</span> | R: <span id="stRequesters">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold">Total Donations</div>
+                <div class="h3 fw-extrabold mb-0" id="stDonations">0</div>
+                <div class="small text-success mt-1">Assigned: <span id="stAssigned">0</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold">Pending Donations</div>
+                <div class="h3 fw-extrabold text-warning mb-0" id="stPendingDonations">0</div>
+                <div class="small text-muted mt-1">Needs review</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold">Approved Donations</div>
+                <div class="h3 fw-extrabold text-success mb-0" id="stApprovedDonations">0</div>
+                <div class="small text-muted mt-1">Live for pickup</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold">Rejected Donations</div>
+                <div class="h3 fw-extrabold text-danger mb-0" id="stRejectedDonations">0</div>
+                <div class="small text-muted mt-1">Declined listings</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold">Pickup Requests</div>
+                <div class="h3 fw-extrabold text-primary mb-0" id="stRequests">0</div>
+                <div class="small text-muted mt-1">Pending: <span id="stPendingRequests">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2 flex-wrap" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active px-4" data-bs-toggle="pill" data-bs-target="#tabDonations" type="button">
+                <i class="bi bi-box-seam me-1"></i>Food Donations
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4" data-bs-toggle="pill" data-bs-target="#tabRequests" type="button">
+                <i class="bi bi-truck me-1"></i>Pickup Requests
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4" data-bs-toggle="pill" data-bs-target="#tabUsers" type="button">
+                <i class="bi bi-people me-1"></i>Users
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4" data-bs-toggle="pill" data-bs-target="#tabFeedback" type="button">
+                <i class="bi bi-star me-1"></i>Feedback
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- Donations Tab -->
+        <div class="tab-pane fade show active" id="tabDonations">
+            <div class="fs-card p-4">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <input type="search" class="form-control" id="admDonSearch" placeholder="Search food, donor, or location...">
+                    </div>
+                    <div class="col-md-4">
+                        <select class="form-select" id="admDonCat">
+                            <option value="All">All Categories</option>
+                            {% for cat in food_categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="admDonStatus">
+                            <option value="All">All Statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Requested">Assigned</option>
+                            <option value="Collected">Collected</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover fs-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Food &amp; Category</th>
+                                <th>Donor</th>
+                                <th>Quantity &amp; Location</th>
+                                <th>Expiry</th>
+                                <th>Status</th>
+                                <th>Assigned Partner</th>
+                                <th class="text-end">Moderation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admDonationsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pickup Requests Tab -->
+        <div class="tab-pane fade" id="tabRequests">
+            <div class="fs-card p-4">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <input type="search" class="form-control" id="admReqSearch" placeholder="Search food, requester, or location...">
+                    </div>
+                    <div class="col-md-3">
+                        <select class="form-select" id="admReqRole">
+                            <option value="All">All Requester Roles</option>
+                            <option value="NGO">NGO</option>
+                            <option value="Requester">Requester</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select class="form-select" id="admReqStatus">
+                            <option value="All">All Request Statuses</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Declined">Declined</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover fs-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Donation</th>
+                                <th>Requester</th>
+                                <th>Pickup Note</th>
+                                <th>Request Status</th>
+                                <th>Submitted</th>
+                                <th class="text-end">Assignment</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admRequestsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Tab -->
+        <div class="tab-pane fade" id="tabUsers">
+            <div class="fs-card p-4">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-7">
+                        <input type="search" class="form-control" id="admUserSearch" placeholder="Search name, email, or organization...">
+                    </div>
+                    <div class="col-md-5">
+                        <select class="form-select" id="admUserRole">
+                            <option value="All">All Roles</option>
+                            <option value="Donor">Donor</option>
+                            <option value="NGO">NGO</option>
+                            <option value="Requester">Requester</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover fs-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Contact &amp; Org</th>
+                                <th>Account Status</th>
+                                <th>Joined</th>
+                                <th class="text-end">Manage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admUsersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Tab -->
+        <div class="tab-pane fade" id="tabFeedback">
+            <div class="fs-card p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover fs-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Author</th>
+                                <th>Rating</th>
+                                <th>Message</th>
+                                <th>Featured</th>
+                                <th>Date</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admFeedbackBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    let allDonations = [];
+    let allRequests = [];
+    let allUsers = [];
+    let allFeedback = [];
+
+    async function loadStats() {
+        const s = await FoodShare.api("/api/admin/stats");
+        document.getElementById("stUsers").textContent = s.total_users;
+        document.getElementById("stDonors").textContent = s.total_donors;
+        document.getElementById("stNgos").textContent = s.total_ngos;
+        document.getElementById("stRequesters").textContent = s.total_requesters;
+        document.getElementById("stDonations").textContent = s.total_donations;
+        document.getElementById("stAssigned").textContent = s.requested_donations + s.collected_donations;
+        document.getElementById("stPendingDonations").textContent = s.pending_donations;
+        document.getElementById("stApprovedDonations").textContent = s.approved_donations;
+        document.getElementById("stRejectedDonations").textContent = s.rejected_donations;
+        document.getElementById("stRequests").textContent = s.total_requests;
+        document.getElementById("stPendingRequests").textContent = s.pending_requests;
+    }
+
+    function renderDonations() {
+        const q = document.getElementById("admDonSearch").value.trim().toLowerCase();
+        const cat = document.getElementById("admDonCat").value;
+        const st = document.getElementById("admDonStatus").value;
+
+        const filtered = allDonations.filter((d) => {
+            const matchQ = !q || d.food_name.toLowerCase().includes(q) || d.donor_name.toLowerCase().includes(q) || d.location.toLowerCase().includes(q);
+            const matchC = cat === "All" || d.category === cat;
+            const matchS = st === "All" || d.status === st;
+            return matchQ && matchC && matchS;
+        });
+
+        const tbody = document.getElementById("admDonationsBody");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">No donations match your filters.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map((d) => `
+            <tr>
+                <td>
+                    <div class="fw-bold">${FoodShare.escapeHtml(d.food_name)}</div>
+                    <div class="small text-muted">${FoodShare.escapeHtml(d.category)} &bull; ${d.request_count} req(s)</div>
+                </td>
+                <td class="small">
+                    <div class="fw-semibold">${FoodShare.escapeHtml(d.donor_name)}</div>
+                    <div class="text-muted">${FoodShare.escapeHtml(d.contact)}</div>
+                </td>
+                <td class="small">
+                    <div class="fw-semibold">${FoodShare.escapeHtml(d.quantity)}</div>
+                    <div class="text-muted">${FoodShare.escapeHtml(d.location)}</div>
+                </td>
+                <td class="small">${FoodShare.escapeHtml(d.expiry_formatted)}</td>
+                <td>${FoodShare.statusBadge(d.status)}</td>
+                <td class="small">
+                    ${d.requester_name ? `<span class="fw-semibold text-success">${FoodShare.escapeHtml(d.requester_name)} (${FoodShare.escapeHtml(d.requester_role)})</span>` : `<span class="text-muted">—</span>`}
+                </td>
+                <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                        <a href="/donations/${d.id}" class="btn btn-sm btn-outline-success" title="Details"><i class="bi bi-eye"></i></a>
+                        ${d.status === "Pending" ? `
+                            <button class="btn btn-sm btn-success" onclick="decideDonation(${d.id}, 'Approved')" title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="decideDonation(${d.id}, 'Rejected')" title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>` : ""}
+                        ${d.status === "Requested" ? `
+                            <button class="btn btn-sm btn-outline-primary" onclick="markCollected(${d.id})" title="Mark Collected">
+                                <i class="bi bi-bag-check"></i>
+                            </button>` : ""}
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function renderRequests() {
+        const q = document.getElementById("admReqSearch").value.trim().toLowerCase();
+        const role = document.getElementById("admReqRole").value;
+        const st = document.getElementById("admReqStatus").value;
+
+        const filtered = allRequests.filter((r) => {
+            const matchQ = !q || r.food_name.toLowerCase().includes(q) || r.requester_name.toLowerCase().includes(q) || r.location.toLowerCase().includes(q);
+            const matchR = role === "All" || r.requester_role === role;
+            const matchS = st === "All" || r.status === st;
+            return matchQ && matchR && matchS;
+        });
+
+        const tbody = document.getElementById("admRequestsBody");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No pickup requests found.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map((r) => `
+            <tr>
+                <td>
+                    <a href="/donations/${r.donation_id}" class="fw-bold text-decoration-none text-dark">${FoodShare.escapeHtml(r.food_name)}</a>
+                    <div class="small text-muted">${FoodShare.escapeHtml(r.quantity)} &bull; ${FoodShare.escapeHtml(r.location)}</div>
+                </td>
+                <td class="small">
+                    <div class="fw-semibold">${FoodShare.escapeHtml(r.requester_name)} <span class="fs-role-pill">${FoodShare.escapeHtml(r.requester_role)}</span></div>
+                    <div class="text-muted">${FoodShare.escapeHtml(r.requester_email)} ${r.requester_phone ? '&bull; ' + FoodShare.escapeHtml(r.requester_phone) : ''}</div>
+                </td>
+                <td class="small text-muted">${FoodShare.escapeHtml(r.pickup_note || "—")}</td>
+                <td>${FoodShare.requestBadge(r.status)}</td>
+                <td class="small text-muted">${FoodShare.escapeHtml(r.created_formatted)}</td>
+                <td class="text-end">
+                    ${r.status === "Pending" && r.donation_status === "Approved" && !r.requested_by ? `
+                        <div class="d-inline-flex gap-1">
+                            <button class="btn btn-sm btn-success" onclick="approvePickupRequest(${r.id}, '${FoodShare.escapeHtml(r.requester_name).replace(/'/g, "\\'")}', '${FoodShare.escapeHtml(r.food_name).replace(/'/g, "\\'")}')">
+                                <i class="bi bi-check2-circle me-1"></i>Approve
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="declinePickupRequest(${r.id})">
+                                Decline
+                            </button>
+                        </div>
+                    ` : `<span class="small text-muted">${r.status === "Approved" ? "Assigned" : "Closed"}</span>`}
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function renderUsers() {
+        const q = document.getElementById("admUserSearch").value.trim().toLowerCase();
+        const role = document.getElementById("admUserRole").value;
+
+        const filtered = allUsers.filter((u) => {
+            const matchQ = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.organization || "").toLowerCase().includes(q);
+            const matchR = role === "All" || u.role === role;
+            return matchQ && matchR;
+        });
+
+        const tbody = document.getElementById("admUsersBody");
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No users match your search.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map((u) => `
+            <tr>
+                <td>
+                    <div class="fw-bold">${FoodShare.escapeHtml(u.name)}</div>
+                    <div class="small text-muted">${FoodShare.escapeHtml(u.email)}</div>
+                </td>
+                <td><span class="fs-role-pill">${FoodShare.escapeHtml(u.role)}</span></td>
+                <td class="small">
+                    <div>${FoodShare.escapeHtml(u.phone || "No phone")}</div>
+                    <div class="text-muted">${FoodShare.escapeHtml(u.organization || "—")}</div>
+                </td>
+                <td>
+                    ${u.is_active === 1
+                        ? `<span class="fs-badge fs-badge-approved">Active</span>`
+                        : `<span class="fs-badge fs-badge-rejected">Deactivated</span>`}
+                </td>
+                <td class="small text-muted">${FoodShare.escapeHtml(u.created_formatted)}</td>
+                <td class="text-end">
+                    ${u.role !== "Admin" ? `
+                        <div class="d-inline-flex gap-1">
+                            <button class="btn btn-sm ${u.is_active === 1 ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                    onclick="toggleUserStatus(${u.id})">
+                                ${u.is_active === 1 ? "Deactivate" : "Activate"}
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${u.id}, '${FoodShare.escapeHtml(u.name).replace(/'/g, "\\'")}')" title="Delete User">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    ` : `<span class="small text-muted">Protected</span>`}
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    function renderFeedback() {
+        const tbody = document.getElementById("admFeedbackBody");
+        if (allFeedback.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">No feedback submitted yet.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = allFeedback.map((f) => `
+            <tr>
+                <td>
+                    <div class="fw-bold">${FoodShare.escapeHtml(f.name)}</div>
+                    <div class="small text-muted">${FoodShare.escapeHtml(f.role)}</div>
+                </td>
+                <td class="text-warning fw-bold">${f.rating} / 5 <i class="bi bi-star-fill"></i></td>
+                <td class="small" style="max-width: 340px;">${FoodShare.escapeHtml(f.message)}</td>
+                <td>
+                    <button class="btn btn-sm ${f.is_featured ? 'btn-success' : 'btn-outline-secondary'}" onclick="toggleFb(${f.id})">
+                        ${f.is_featured ? "Featured" : "Hidden"}
+                    </button>
+                </td>
+                <td class="small text-muted">${FoodShare.escapeHtml(f.created_formatted)}</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteFb(${f.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    async function loadAllAdminData() {
+        try {
+            const [, dons, reqs, users, fb] = await Promise.all([
+                loadStats(),
+                FoodShare.api("/api/donations"),
+                FoodShare.api("/api/admin/requests"),
+                FoodShare.api("/api/admin/users"),
+                FoodShare.api("/api/feedback"),
+            ]);
+            allDonations = dons;
+            allRequests = reqs;
+            allUsers = users;
+            allFeedback = fb.items || [];
+            renderDonations();
+            renderRequests();
+            renderUsers();
+            renderFeedback();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    }
+
+    window.decideDonation = async (id, decision) => {
+        let remarks = "";
+        if (decision === "Rejected") {
+            remarks = prompt("Optional reason for rejecting this donation:", "") || "";
+        }
+        try {
+            const res = await FoodShare.api(`/api/admin/donations/${id}/decision`, {
+                method: "POST",
+                body: { decision, remarks },
+            });
+            FoodShare.toast(res.message, decision === "Approved" ? "success" : "warning");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.approvePickupRequest = async (reqId, reqName, foodName) => {
+        if (!confirm(`Approve ${reqName} to pick up "${foodName}"? All other pending requests for this donation will be automatically declined.`)) {
+            return;
+        }
+        try {
+            const res = await FoodShare.api(`/api/admin/requests/${reqId}/approve`, { method: "POST" });
+            FoodShare.toast(res.message, "success");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.declinePickupRequest = async (reqId) => {
+        if (!confirm("Decline this pending pickup request?")) return;
+        try {
+            const res = await FoodShare.api(`/api/admin/requests/${reqId}/decline`, { method: "POST" });
+            FoodShare.toast(res.message, "info");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.markCollected = async (id) => {
+        try {
+            const res = await FoodShare.api(`/api/donations/${id}/complete`, { method: "POST" });
+            FoodShare.toast(res.message, "success");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.toggleUserStatus = async (userId) => {
+        try {
+            const res = await FoodShare.api(`/api/admin/users/${userId}/toggle-status`, { method: "POST" });
+            FoodShare.toast(res.message, "info");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.deleteUser = async (userId, userName) => {
+        if (!confirm(`Permanently delete user "${userName}" and all their records?`)) return;
+        try {
+            const res = await FoodShare.api(`/api/admin/users/${userId}`, { method: "DELETE" });
+            FoodShare.toast(res.message, "info");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.toggleFb = async (id) => {
+        try {
+            const res = await FoodShare.api(`/api/admin/feedback/${id}/toggle-featured`, { method: "POST" });
+            FoodShare.toast(res.message, "success");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.deleteFb = async (id) => {
+        if (!confirm("Delete this feedback entry?")) return;
+        try {
+            const res = await FoodShare.api(`/api/admin/feedback/${id}`, { method: "DELETE" });
+            FoodShare.toast(res.message, "info");
+            await loadAllAdminData();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    ["admDonSearch", "admDonCat", "admDonStatus"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderDonations);
+        document.getElementById(id).addEventListener("change", renderDonations);
+    });
+    ["admReqSearch", "admReqRole", "admReqStatus"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderRequests);
+        document.getElementById(id).addEventListener("change", renderRequests);
+    });
+    ["admUserSearch", "admUserRole"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderUsers);
+        document.getElementById(id).addEventListener("change", renderUsers);
+    });
+
+    document.getElementById("adminRefreshBtn").addEventListener("click", loadAllAdminData);
+    document.addEventListener("DOMContentLoaded", loadAllAdminData);
+})();
+</script>
+{% endblock %}
+

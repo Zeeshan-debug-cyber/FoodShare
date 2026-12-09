@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Community Feedback | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-extrabold mb-1">Community Feedback &amp; Ratings</h2>
+            <p class="text-muted mb-0">Read experiences from Donors, NGOs, and Requesters or share your own.</p>
+        </div>
+        <div class="fs-card px-4 py-3 d-flex align-items-center gap-3">
+            <div class="h2 fw-extrabold text-success mb-0" id="fbAvgRating">0.0</div>
+            <div>
+                <div class="text-warning small" id="fbAvgStars"></div>
+                <div class="small text-muted"><span id="fbTotalCount">0</span> reviews</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="fs-card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-chat-heart text-success me-2"></i>Submit Feedback</h5>
+                {% if current_user %}
+                <form id="feedbackForm">
+                    <div class="mb-3">
+                        <label for="fbName" class="form-label fw-semibold">Your Name</label>
+                        <input type="text" class="form-control" id="fbName" value="{{ current_user.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold d-block">Star Rating</label>
+                        <div class="fs-star-picker" id="starPicker">
+                            {% for star in range(1, 6) %}
+                            <button type="button" class="fs-star-btn active" data-star="{{ star }}" aria-label="{{ star }} stars">
+                                <i class="bi bi-star-fill"></i>
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" id="fbRating" value="5">
+                        <div class="small text-muted mt-1" id="fbRatingLabel">5 / 5 – Excellent</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="fbMessage" class="form-label fw-semibold">Your Message</label>
+                        <textarea class="form-control" id="fbMessage" rows="4" minlength="5"
+                                  placeholder="Share how FoodShare helped your donation or pickup..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100" id="fbSubmitBtn">
+                        <i class="bi bi-send me-2"></i>Submit Feedback
+                    </button>
+                </form>
+                {% else %}
+                <p class="text-muted small mb-3">
+                    Please sign in with your FoodShare account to submit a verified rating and review.
+                </p>
+                <a href="{{ url_for('login_page', next=url_for('feedback_page')) }}" class="btn btn-success w-100">
+                    Log In to Submit Feedback
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="fs-card p-4 mt-4">
+                <h6 class="fw-bold mb-3">Rating Distribution</h6>
+                <div id="fbBreakdown" class="d-grid gap-2 small"></div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Recent Feedback History</h5>
+                <select class="form-select form-select-sm w-auto" id="fbFilterRating">
+                    <option value="All">All Ratings</option>
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                    <option value="2">2 Stars</option>
+                    <option value="1">1 Star</option>
+                </select>
+            </div>
+            <div id="feedbackList" class="d-grid gap-3">
+                <div class="fs-card p-4 text-center text-muted">Loading feedback...</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const isAdmin = {{ 'true' if current_user and current_user.role == 'Admin' else 'false' }};
+    const labels = {
+        1: "1 / 5 – Needs Improvement",
+        2: "2 / 5 – Fair",
+        3: "3 / 5 – Good",
+        4: "4 / 5 – Very Good",
+        5: "5 / 5 – Excellent",
+    };
+
+    let allItems = [];
+
+    const starBtns = document.querySelectorAll("#starPicker .fs-star-btn");
+    const ratingInput = document.getElementById("fbRating");
+    const ratingLabel = document.getElementById("fbRatingLabel");
+
+    function updateStarUI(val) {
+        if (!ratingInput) return;
+        ratingInput.value = val;
+        if (ratingLabel) ratingLabel.textContent = labels[val] || "";
+        starBtns.forEach((btn) => {
+            const s = Number(btn.dataset.star);
+            btn.classList.toggle("active", s <= val);
+        });
+    }
+
+    starBtns.forEach((btn) => {
+        btn.addEventListener("click", () => updateStarUI(Number(btn.dataset.star)));
+    });
+
+    function renderStars(count) {
+        let html = "";
+        for (let i = 1; i <= 5; i++) {
+            html += i <= count
+                ? '<i class="bi bi-star-fill text-warning"></i>'
+                : '<i class="bi bi-star text-muted"></i>';
+        }
+        return html;
+    }
+
+    function renderFeedbackList() {
+        const listEl = document.getElementById("feedbackList");
+        const filterVal = document.getElementById("fbFilterRating").value;
+        const filtered = filterVal === "All"
+            ? allItems
+            : allItems.filter((item) => String(item.rating) === filterVal);
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = `<div class="fs-card p-4 text-center text-muted">No feedback matches this filter yet.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = filtered.map((item) => `
+            <div class="fs-card p-4">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                    <div>
+                        <strong class="me-2">${FoodShare.escapeHtml(item.name)}</strong>
+                        <span class="fs-role-pill">${FoodShare.escapeHtml(item.role)}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span>${renderStars(item.rating)}</span>
+                        ${isAdmin ? `
+                            <button class="btn btn-sm ${item.is_featured ? 'btn-outline-success' : 'btn-outline-secondary'}"
+                                    onclick="toggleFeatured(${item.id})" title="Toggle Featured on Home">
+                                <i class="bi ${item.is_featured ? 'bi-pin-angle-fill' : 'bi-pin-angle'}"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteFeedback(${item.id})" title="Delete Feedback">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        ` : ""}
+                    </div>
+                </div>
+                <p class="mb-2 text-dark">${FoodShare.escapeHtml(item.message)}</p>
+                <div class="small text-muted">${FoodShare.escapeHtml(item.created_formatted)}</div>
+            </div>
+        `).join("");
+    }
+
+    async function loadFeedback() {
+        try {
+            const data = await FoodShare.api("/api/feedback");
+            allItems = data.items || [];
+            document.getElementById("fbAvgRating").textContent = Number(data.avg_rating || 0).toFixed(1);
+            document.getElementById("fbTotalCount").textContent = data.total || 0;
+            document.getElementById("fbAvgStars").innerHTML = renderStars(Math.round(data.avg_rating || 0));
+
+            const total = Math.max(1, data.total || 0);
+            const breakdownEl = document.getElementById("fbBreakdown");
+            breakdownEl.innerHTML = [5, 4, 3, 2, 1].map((star) => {
+                const count = (data.breakdown && data.breakdown[star]) || 0;
+                const pct = Math.round((count / total) * 100);
+                return `
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="width: 44px;">${star} <i class="bi bi-star-fill text-warning"></i></span>
+                        <div class="progress flex-grow-1" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: ${pct}%;"></div>
+                        </div>
+                        <span class="text-muted" style="width: 28px; text-align:right;">${count}</span>
+                    </div>
+                `;
+            }).join("");
+
+            renderFeedbackList();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    }
+
+    const form = document.getElementById("feedbackForm");
+    if (form) {
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("fbSubmitBtn");
+            btn.disabled = true;
+            try {
+                const res = await FoodShare.api("/api/feedback", {
+                    method: "POST",
+                    body: {
+                        name: document.getElementById("fbName").value.trim(),
+                        rating: Number(document.getElementById("fbRating").value),
+                        message: document.getElementById("fbMessage").value.trim(),
+                    },
+                });
+                FoodShare.toast(res.message, "success");
+                document.getElementById("fbMessage").value = "";
+                updateStarUI(5);
+                await loadFeedback();
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    }
+
+    window.deleteFeedback = async (id) => {
+        if (!confirm("Delete this feedback entry?")) return;
+        try {
+            const res = await FoodShare.api(`/api/admin/feedback/${id}`, { method: "DELETE" });
+            FoodShare.toast(res.message, "info");
+            await loadFeedback();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.toggleFeatured = async (id) => {
+        try {
+            const res = await FoodShare.api(`/api/admin/feedback/${id}/toggle-featured`, { method: "POST" });
+            FoodShare.toast(res.message, "success");
+            await loadFeedback();
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    document.getElementById("fbFilterRating").addEventListener("change", renderFeedbackList);
+    document.addEventListener("DOMContentLoaded", loadFeedback);
+})();
+</script>
+{% endblock %}
+

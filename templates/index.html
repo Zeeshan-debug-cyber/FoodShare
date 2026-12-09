@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block title %}FoodShare – Smart Food Waste Management &amp; Donation System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="fs-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="fs-hero-badge mb-3">
+                    <i class="bi bi-leaf-fill"></i> Smart Surplus Food Rescue Platform
+                </span>
+                <h1 class="display-4 fw-extrabold mb-3" style="letter-spacing: -0.03em; color: #0f291a;">
+                    Turn Surplus Food Into <span class="text-success">Shared Hope</span>
+                </h1>
+                <p class="lead text-secondary mb-4" style="max-width: 600px;">
+                    FoodShare bridges restaurants, event hosts, supermarkets, and households with verified NGOs and
+                    community requesters—ensuring fresh, edible food reaches people in need before it goes to waste.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    {% if current_user %}
+                        <a href="{{ url_for(dashboard_endpoint) }}" class="btn btn-success btn-lg px-4">
+                            <i class="bi bi-speedometer2 me-2"></i>Open My Dashboard
+                        </a>
+                        <a href="{{ url_for('feedback_page') }}" class="btn btn-outline-success btn-lg px-4">
+                            <i class="bi bi-star me-2"></i>Share Feedback
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('register_page', role='Donor') }}" class="btn btn-success btn-lg px-4">
+                            <i class="bi bi-box2-heart me-2"></i>Donate Surplus Food
+                        </a>
+                        <a href="{{ url_for('register_page', role='NGO') }}" class="btn btn-outline-success btn-lg px-4">
+                            <i class="bi bi-building-check me-2"></i>Register as NGO / Requester
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="row g-3 pt-2">
+                    <div class="col-4">
+                        <div class="p-3 bg-white rounded-4 border">
+                            <div class="h4 fw-extrabold text-success mb-0">{{ stats.total_donations }}</div>
+                            <div class="small text-muted">Donations Logged</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-white rounded-4 border">
+                            <div class="h4 fw-extrabold text-success mb-0">{{ stats.approved_or_shared }}</div>
+                            <div class="small text-muted">Verified &amp; Shared</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-3 bg-white rounded-4 border">
+                            <div class="h4 fw-extrabold text-success mb-0">{{ stats.total_ngos + stats.total_donors }}</div>
+                            <div class="small text-muted">Active Partners</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="fs-hero-visual">
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <span class="badge bg-white text-success px-3 py-2 rounded-pill fw-bold">
+                            <i class="bi bi-shield-check me-1"></i>Admin-Verified Workflow
+                        </span>
+                        <i class="bi bi-recycle fs-3 text-warning"></i>
+                    </div>
+                    <h4 class="fw-bold mb-3">Every Meal Rescued Counts</h4>
+                    <div class="d-grid gap-3">
+                        <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.12);">
+                            <div class="fw-bold"><i class="bi bi-1-circle-fill me-2 text-warning"></i>Quality &amp; Safety First</div>
+                            <div class="small opacity-75">Freshness, packed date, expiry window, and allergen disclosures checked on every listing.</div>
+                        </div>
+                        <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.12);">
+                            <div class="fw-bold"><i class="bi bi-2-circle-fill me-2 text-warning"></i>Conflict-Free Pickup Assignment</div>
+                            <div class="small opacity-75">Only one NGO or requester is assigned per donation—eliminating double-booking at pickup.</div>
+                        </div>
+                        <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.12);">
+                            <div class="fw-bold"><i class="bi bi-3-circle-fill me-2 text-warning"></i>Real-Time Status Tracking</div>
+                            <div class="small opacity-75">Donors, NGOs, and Admins track Pending, Approved, Assigned, and Collected milestones live.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section id="how-it-works" class="py-5">
+    <div class="container py-3">
+        <div class="text-center mb-5">
+            <span class="text-success fw-bold text-uppercase small">Simple 4-Step Process</span>
+            <h2 class="fw-extrabold mt-1">How FoodShare Works</h2>
+            <p class="text-muted mx-auto" style="max-width: 620px;">
+                A transparent, moderated pipeline from surplus kitchen to community table.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="fs-card fs-card-hover p-4 h-100">
+                    <div class="fs-step-num mb-3">1</div>
+                    <h5 class="fw-bold">Donor Lists Food</h5>
+                    <p class="text-muted small mb-0">
+                        Donors upload food photos, quantity, freshness, packed/expiry dates, allergens, and pickup address.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="fs-card fs-card-hover p-4 h-100">
+                    <div class="fs-step-num mb-3">2</div>
+                    <h5 class="fw-bold">Admin Verifies</h5>
+                    <p class="text-muted small mb-0">
+                        Every submission starts in <strong>Pending</strong> status until an Admin verifies safety details and approves it.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="fs-card fs-card-hover p-4 h-100">
+                    <div class="fs-step-num mb-3">3</div>
+                    <h5 class="fw-bold">NGOs Request Pickup</h5>
+                    <p class="text-muted small mb-0">
+                        Verified NGOs and Requesters search live approved listings by category or location and send pickup notes.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="fs-card fs-card-hover p-4 h-100">
+                    <div class="fs-step-num mb-3">4</div>
+                    <h5 class="fw-bold">Single-Partner Assignment</h5>
+                    <p class="text-muted small mb-0">
+                        Admin approves one pickup partner; competing pending requests are automatically declined and pickup begins.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Mission & Benefits -->
+<section id="mission" class="py-5 bg-white border-top border-bottom">
+    <div class="container py-3">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6">
+                <span class="text-success fw-bold text-uppercase small">Our Mission</span>
+                <h2 class="fw-extrabold mt-1 mb-3">Building Sustainable, Hunger-Free Communities</h2>
+                <p class="text-secondary mb-4">
+                    Tons of wholesome, untouched food are discarded every day while local shelters and families struggle for
+                    nutritious meals. FoodShare provides a structured digital bridge with accountability, safety screening,
+                    and rapid coordination so zero edible surplus goes to landfill.
+                </p>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-4 border bg-light h-100">
+                            <i class="bi bi-globe-americas text-success fs-4 mb-2 d-block"></i>
+                            <h6 class="fw-bold mb-1">Lower Methane Emissions</h6>
+                            <p class="small text-muted mb-0">Diverting organic waste from landfills cuts harmful greenhouse gases.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-4 border bg-light h-100">
+                            <i class="bi bi-people-fill text-success fs-4 mb-2 d-block"></i>
+                            <h6 class="fw-bold mb-1">Nourish Local Shelters</h6>
+                            <p class="small text-muted mb-0">NGOs receive timely alerts on fresh meals near their service zones.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-4 border bg-light h-100">
+                            <i class="bi bi-shield-lock-fill text-success fs-4 mb-2 d-block"></i>
+                            <h6 class="fw-bold mb-1">Allergen &amp; Expiry Clarity</h6>
+                            <p class="small text-muted mb-0">Mandatory safety fields ensure transparent food handling.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-4 border bg-light h-100">
+                            <i class="bi bi-award-fill text-success fs-4 mb-2 d-block"></i>
+                            <h6 class="fw-bold mb-1">Verified Social Impact</h6>
+                            <p class="small text-muted mb-0">Full audit trail for corporate cafeterias, caterers, and donors.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="fs-card p-4 p-md-5 bg-success-subtle border-success-subtle">
+                    <h4 class="fw-bold text-success-emphasis mb-3">Who Can Join FoodShare?</h4>
+                    <div class="d-grid gap-3">
+                        <div class="bg-white p-3 rounded-4 border d-flex align-items-start gap-3">
+                            <span class="fs-stat-icon bg-success-subtle text-success"><i class="bi bi-shop"></i></span>
+                            <div>
+                                <h6 class="fw-bold mb-1">Food Donors</h6>
+                                <p class="small text-muted mb-0">Restaurants, hostels, bakeries, grocers, and event organizers with surplus food.</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-3 rounded-4 border d-flex align-items-start gap-3">
+                            <span class="fs-stat-icon bg-success-subtle text-success"><i class="bi bi-building-heart"></i></span>
+                            <div>
+                                <h6 class="fw-bold mb-1">NGOs &amp; Charities</h6>
+                                <p class="small text-muted mb-0">Non-profits and volunteer networks picking up bulk meals for community distribution.</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-3 rounded-4 border d-flex align-items-start gap-3">
+                            <span class="fs-stat-icon bg-success-subtle text-success"><i class="bi bi-person-hearts"></i></span>
+                            <div>
+                                <h6 class="fw-bold mb-1">Community Requesters</h6>
+                                <p class="small text-muted mb-0">Registered community coordinators and individuals requesting verified food aid.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Available Donations Preview -->
+{% if featured_donations %}
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-2">
+            <div>
+                <span class="text-success fw-bold text-uppercase small">Live Surplus Feed</span>
+                <h2 class="fw-extrabold mb-0">Currently Available Donations</h2>
+            </div>
+            {% if not current_user %}
+            <a href="{{ url_for('register_page', role='NGO') }}" class="btn btn-outline-success">
+                Join to Request Pickup <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="row g-4">
+            {% for d in featured_donations %}
+            <div class="col-md-6 col-lg-4">
+                <div class="fs-card fs-card-hover h-100 d-flex flex-column">
+                    <img src="{{ d.img_url }}" alt="{{ d.food_name }}" class="fs-donation-img"
+                         onerror="this.src='/static/images/cat-cooked.svg'">
+                    <div class="p-4 flex-grow-1 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fs-role-pill">{{ d.category }}</span>
+                            <span class="fs-badge fs-badge-approved"><i class="bi bi-check-circle-fill"></i>Available</span>
+                        </div>
+                        <h5 class="fw-bold mb-2">{{ d.food_name }}</h5>
+                        <div class="small text-muted d-grid gap-1 mb-3">
+                            <div><i class="bi bi-box-seam text-success me-2"></i>Quantity: <strong>{{ d.quantity }}</strong></div>
+                            <div><i class="bi bi-geo-alt text-success me-2"></i>{{ d.location }}</div>
+                            <div><i class="bi bi-clock text-success me-2"></i>Best before: {{ d.expiry_formatted }}</div>
+                        </div>
+                        <div class="mt-auto">
+                            {% if current_user %}
+                            <a href="{{ url_for('donation_details_page', donation_id=d.id) }}" class="btn btn-outline-success w-100">
+                                View Details
+                            </a>
+                            {% else %}
+                            <a href="{{ url_for('login_page') }}" class="btn btn-outline-success w-100">
+                                Log In to Request
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Community Voices & CTA -->
+<section class="py-5">
+    <div class="container">
+        {% if featured_feedback %}
+        <div class="text-center mb-4">
+            <span class="text-success fw-bold text-uppercase small">Community Trust</span>
+            <h2 class="fw-extrabold mt-1">What Our Partners Say</h2>
+        </div>
+        <div class="row g-4 mb-5">
+            {% for fb in featured_feedback %}
+            <div class="col-md-4">
+                <div class="fs-card p-4 h-100">
+                    <div class="text-warning mb-2">
+                        {% for i in range(fb.rating) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                        {% for i in range(5 - fb.rating) %}<i class="bi bi-star text-muted"></i>{% endfor %}
+                    </div>
+                    <p class="text-secondary small mb-3">"{{ fb.message }}"</p>
+                    <div class="fw-bold small">{{ fb.name }}</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">{{ fb.role }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="fs-card p-4 p-md-5 text-center text-white" style="background: linear-gradient(135deg, #15803d, #14532d);">
+            <h2 class="fw-extrabold mb-2">Ready to Make a Difference Today?</h2>
+            <p class="mb-4 opacity-75 mx-auto" style="max-width: 600px;">
+                Whether you have leftover meals to donate or represent an NGO ready to distribute food, join FoodShare in under a minute.
+            </p>
+            <div class="d-flex justify-content-center flex-wrap gap-3">
+                {% if current_user %}
+                    <a href="{{ url_for(dashboard_endpoint) }}" class="btn btn-light text-success fw-bold btn-lg px-4">
+                        Go to My Dashboard
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('register_page') }}" class="btn btn-light text-success fw-bold btn-lg px-4">
+                        Create Free Account
+                    </a>
+                    <a href="{{ url_for('login_page') }}" class="btn btn-outline-light btn-lg px-4">
+                        Sign In
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

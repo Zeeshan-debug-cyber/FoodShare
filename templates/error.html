@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} – {{ title }} | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="fs-card p-5 text-center">
+                <div class="display-3 fw-extrabold text-success mb-2">{{ code }}</div>
+                <h2 class="fw-bold mb-3">{{ title }}</h2>
+                <p class="text-muted mb-4">{{ message }}</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-success">Back to Home</a>
+                    {% if current_user %}
+                    <a href="{{ url_for(dashboard_endpoint) }}" class="btn btn-success">Go to Dashboard</a>
+                    {% else %}
+                    <a href="{{ url_for('login_page') }}" class="btn btn-success">Log In</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

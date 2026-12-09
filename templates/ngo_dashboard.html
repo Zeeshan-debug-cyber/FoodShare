@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+{% block title %}NGO Dashboard | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <span class="fs-role-pill mb-2 d-inline-block"><i class="bi bi-building-check me-1"></i>NGO Portal</span>
+            <h2 class="fw-extrabold mb-1">Welcome, {{ current_user.name }}</h2>
+            <p class="text-muted mb-0">Browse admin-approved surplus food, submit pickup requests, and manage assigned
+                collections.</p>
+        </div>
+        <button class="btn btn-outline-success" id="refreshNgoBtn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh Feed
+        </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold mb-1">Available Donations</div>
+                <div class="h3 fw-extrabold text-success mb-0" id="statAvailable">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold mb-1">My Total Requests</div>
+                <div class="h3 fw-extrabold mb-0" id="statMyRequests">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold mb-1">Pending Approval</div>
+                <div class="h3 fw-extrabold text-warning mb-0" id="statPendingReq">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="fs-stat-card">
+                <div class="text-muted small fw-semibold mb-1">Assigned Pickups</div>
+                <div class="h3 fw-extrabold text-primary mb-0" id="statApprovedReq">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active px-4" data-bs-toggle="pill" data-bs-target="#tabAvailableFood" type="button">
+                <i class="bi bi-search-heart me-1"></i>Available Food Donations
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link px-4" data-bs-toggle="pill" data-bs-target="#tabMyRequests" type="button">
+                <i class="bi bi-clipboard-check me-1"></i>My Pickup Requests &amp; Assignments
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- Available Donations Tab -->
+        <div class="tab-pane fade show active" id="tabAvailableFood">
+            <div class="fs-card p-3 p-md-4 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Search Food Name</label>
+                        <input type="search" class="form-control" id="filterQuery"
+                            placeholder="e.g. Rice, Bread, Apples...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Filter by Category</label>
+                        <select class="form-select" id="filterCategory">
+                            <option value="All">All Categories</option>
+                            {% for cat in food_categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Filter by Location</label>
+                        <input type="search" class="form-control" id="filterLocation" placeholder="City or area...">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-outline-success w-100" id="clearFiltersBtn" type="button">Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4" id="availableGrid">
+                <div class="col-12 text-center py-5 text-muted">Loading approved donations...</div>
+            </div>
+        </div>
+
+        <!-- My Requests Tab -->
+        <div class="tab-pane fade" id="tabMyRequests">
+            <div class="fs-card p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover fs-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Donation</th>
+                                <th>Quantity &amp; Expiry</th>
+                                <th>Pickup Location &amp; Contact</th>
+                                <th>Pickup Note</th>
+                                <th>Request Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="myRequestsBody">
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">Loading requests...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pickup Request Modal -->
+<div class="modal fade" id="pickupRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Request Food Pickup</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="pickupRequestForm">
+                <div class="modal-body">
+                    <input type="hidden" id="reqDonationId">
+                    <p class="small text-muted mb-3">
+                        Submitting request for: <strong id="reqFoodTitle" class="text-dark"></strong>
+                    </p>
+                    <div class="mb-3">
+                        <label for="reqPickupNote" class="form-label fw-semibold">Pickup Notes (Optional)</label>
+                        <textarea class="form-control" id="reqPickupNote" rows="3"
+                            placeholder="Estimated arrival time, volunteer/vehicle details, distribution plan..."></textarea>
+                    </div>
+                    <div class="alert alert-success border small mb-0">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Admin reviews all requests and assigns one organization per donation.
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="confirmReqBtn">Send Pickup Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (() => {
+        let availableDonations = [];
+        let myRequests = [];
+        const reqModal = new bootstrap.Modal(document.getElementById("pickupRequestModal"));
+
+        function renderAvailableGrid() {
+            const q = document.getElementById("filterQuery").value.trim().toLowerCase();
+            const cat = document.getElementById("filterCategory").value;
+            const loc = document.getElementById("filterLocation").value.trim().toLowerCase();
+
+            const filtered = availableDonations.filter((d) => {
+                if (d.status !== "Approved") return false;
+                const matchQ = !q || d.food_name.toLowerCase().includes(q) || (d.notes || "").toLowerCase().includes(q);
+                const matchCat = cat === "All" || d.category === cat;
+                const matchLoc = !loc || d.location.toLowerCase().includes(loc);
+                return matchQ && matchCat && matchLoc;
+            });
+
+            const grid = document.getElementById("availableGrid");
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                <div class="col-12">
+                    <div class="fs-card p-5 text-center text-muted">
+                        <i class="bi bi-basket fs-1 text-success d-block mb-2"></i>
+                        No approved donations match your filters right now.
+                    </div>
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map((d) => {
+                let actionBtn = "";
+                if (d.is_expired) {
+                    actionBtn = `<button class="btn btn-secondary flex-grow-1" disabled>Expired</button>`;
+                } else if (d.my_request_status && d.my_request_status !== "Cancelled") {
+                    actionBtn = `<button class="btn btn-outline-secondary flex-grow-1" disabled>Requested (${FoodShare.escapeHtml(d.my_request_status)})</button>`;
+                } else {
+                    actionBtn = `<button class="btn btn-success flex-grow-1" onclick="openPickupModal(${d.id}, '${FoodShare.escapeHtml(d.food_name).replace(/'/g, "\\'")}')">
+                    <i class="bi bi-truck me-1"></i>Request Pickup
+                </button>`;
+                }
+
+                return `
+                <div class="col-md-6 col-lg-4">
+                    <div class="fs-card fs-card-hover h-100 d-flex flex-column">
+                        <img src="${FoodShare.escapeHtml(d.img_url)}" alt="${FoodShare.escapeHtml(d.food_name)}"
+                             class="fs-donation-img" onerror="this.src='/static/images/cat-cooked.svg'">
+                        <div class="p-4 flex-grow-1 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                                <span class="fs-role-pill">${FoodShare.escapeHtml(d.category)}</span>
+                                ${FoodShare.statusBadge(d.status)}
+                            </div>
+                            <h5 class="fw-bold mb-2">${FoodShare.escapeHtml(d.food_name)}</h5>
+                            <div class="small text-muted d-grid gap-1 mb-3">
+                                <div><i class="bi bi-box-seam text-success me-2"></i>Qty: <strong>${FoodShare.escapeHtml(d.quantity)}</strong> (${FoodShare.escapeHtml(d.freshness)})</div>
+                                <div><i class="bi bi-geo-alt text-success me-2"></i>${FoodShare.escapeHtml(d.location)}</div>
+                                <div><i class="bi bi-clock text-success me-2"></i>Expires: ${FoodShare.escapeHtml(d.expiry_formatted)}</div>
+                                <div><i class="bi bi-exclamation-triangle text-warning me-2"></i>Allergens: ${FoodShare.escapeHtml(d.allergens)}</div>
+                            </div>
+                            <div class="mt-auto d-flex gap-2">
+                                <a href="/donations/${d.id}" class="btn btn-outline-success"><i class="bi bi-eye"></i></a>
+                                ${actionBtn}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            }).join("");
+        }
+
+        function renderMyRequests() {
+            const tbody = document.getElementById("myRequestsBody");
+            if (myRequests.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">You haven't submitted any pickup requests yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = myRequests.map((r) => `
+            <tr>
+                <td>
+                    <div class="fw-bold">${FoodShare.escapeHtml(r.food_name)}</div>
+                    <div class="small text-muted">${FoodShare.escapeHtml(r.category)} &bull; Donor: ${FoodShare.escapeHtml(r.donor_name)}</div>
+                </td>
+                <td>
+                    <div class="fw-semibold">${FoodShare.escapeHtml(r.quantity)}</div>
+                    <div class="small text-muted">${FoodShare.escapeHtml(r.expiry_formatted)}</div>
+                </td>
+                <td class="small">
+                    <div><i class="bi bi-geo-alt text-success me-1"></i>${FoodShare.escapeHtml(r.location)}</div>
+                    ${r.contact ? `<div class="text-success fw-semibold"><i class="bi bi-telephone me-1"></i>${FoodShare.escapeHtml(r.contact)}</div>` : `<div class="text-muted">Contact revealed upon approval</div>`}
+                </td>
+                <td class="small text-muted">${FoodShare.escapeHtml(r.pickup_note || "—")}</td>
+                <td>
+                    ${FoodShare.requestBadge(r.request_status)}
+                    <div class="small text-muted mt-1">Donation: ${FoodShare.escapeHtml(r.donation_status)}</div>
+                </td>
+                <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                        <a href="/donations/${r.donation_id}" class="btn btn-sm btn-outline-success" title="View Details"><i class="bi bi-eye"></i></a>
+                        ${r.request_status === "Pending" ? `
+                            <button class="btn btn-sm btn-outline-danger" onclick="cancelMyRequest(${r.id})" title="Cancel Request">
+                                <i class="bi bi-x-lg"></i>
+                            </button>` : ""}
+                        ${r.request_status === "Approved" && r.donation_status === "Requested" ? `
+                            <button class="btn btn-sm btn-success" onclick="markCollected(${r.donation_id})" title="Mark Collected">
+                                <i class="bi bi-bag-check"></i>
+                            </button>` : ""}
+                    </div>
+                </td>
+            </tr>
+        `).join("");
+        }
+
+        async function loadDashboardData() {
+            try {
+                const [donations, reqs] = await Promise.all([
+                    FoodShare.api("/api/donations"),
+                    FoodShare.api("/api/requests/my"),
+                ]);
+                availableDonations = donations;
+                myRequests = reqs;
+
+                document.getElementById("statAvailable").textContent = donations.filter((d) => d.status === "Approved").length;
+                document.getElementById("statMyRequests").textContent = reqs.length;
+                document.getElementById("statPendingReq").textContent = reqs.filter((r) => r.request_status === "Pending").length;
+                document.getElementById("statApprovedReq").textContent = reqs.filter((r) => r.request_status === "Approved").length;
+
+                renderAvailableGrid();
+                renderMyRequests();
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        }
+
+        window.openPickupModal = (donationId, foodName) => {
+            document.getElementById("reqDonationId").value = donationId;
+            document.getElementById("reqFoodTitle").textContent = foodName;
+            document.getElementById("reqPickupNote").value = "";
+            reqModal.show();
+        };
+
+        document.getElementById("pickupRequestForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("confirmReqBtn");
+            btn.disabled = true;
+            const donationId = document.getElementById("reqDonationId").value;
+            try {
+                const res = await FoodShare.api(`/api/donations/${donationId}/request`, {
+                    method: "POST",
+                    body: { pickup_note: document.getElementById("reqPickupNote").value.trim() },
+                });
+                FoodShare.toast(res.message, "success");
+                reqModal.hide();
+                await loadDashboardData();
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        window.cancelMyRequest = async (reqId) => {
+            if (!confirm("Cancel this pending pickup request?")) return;
+            try {
+                const res = await FoodShare.api(`/api/requests/${reqId}/cancel`, { method: "POST" });
+                FoodShare.toast(res.message, "info");
+                await loadDashboardData();
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        };
+
+        window.markCollected = async (donationId) => {
+            if (!confirm("Mark this assigned food donation as Collected?")) return;
+            try {
+                const res = await FoodShare.api(`/api/donations/${donationId}/complete`, { method: "POST" });
+                FoodShare.toast(res.message, "success");
+                await loadDashboardData();
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        };
+
+        document.getElementById("filterQuery").addEventListener("input", renderAvailableGrid);
+        document.getElementById("filterCategory").addEventListener("change", renderAvailableGrid);
+        document.getElementById("filterLocation").addEventListener("input", renderAvailableGrid);
+        document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+            document.getElementById("filterQuery").value = "";
+            document.getElementById("filterCategory").value = "All";
+            document.getElementById("filterLocation").value = "";
+            renderAvailableGrid();
+        });
+        document.getElementById("refreshNgoBtn").addEventListener("click", loadDashboardData);
+        document.addEventListener("DOMContentLoaded", loadDashboardData);
+    })();
+</script>
+{% endblock %}

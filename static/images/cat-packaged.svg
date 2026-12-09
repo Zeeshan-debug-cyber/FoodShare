@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/>
+      <stop offset="100%" stop-color="#ccfbf1"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="380" fill="url(#bg)"/>
+  <rect x="200" y="110" width="200" height="175" rx="22" fill="#ffffff" stroke="#16a34a" stroke-width="6"/>
+  <rect x="225" y="140" width="150" height="44" rx="10" fill="#16a34a"/>
+  <text x="300" y="169" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff">SEALED</text>
+  <rect x="240" y="205" width="120" height="14" rx="7" fill="#bbf7d0"/>
+  <rect x="255" y="232" width="90" height="14" rx="7" fill="#dcfce7"/>
+  <text x="300" y="346" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#14532d">Packaged Food</text>
+</svg>
+

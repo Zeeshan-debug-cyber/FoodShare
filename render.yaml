@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: foodshare
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    healthCheckPath: /
+    envVars:
+      - key: FOODSHARE_ENV
+        value: production
+      - key: FOODSHARE_SECRET_KEY
+        generateValue: true
+      - key: FOODSHARE_HTTPS
+        value: "1"
+      - key: FOODSHARE_ADMIN_EMAIL
+        sync: false
+      - key: FOODSHARE_ADMIN_PASS
+        sync: false

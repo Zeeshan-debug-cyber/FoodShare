@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fefce8"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="380" fill="url(#bg)"/>
+  <ellipse cx="300" cy="215" rx="125" ry="62" fill="#d97706"/>
+  <ellipse cx="300" cy="202" rx="115" ry="52" fill="#f59e0b"/>
+  <path d="M230 185 L252 212 M278 175 L302 208 M330 178 L352 210" stroke="#fef3c7" stroke-width="7" stroke-linecap="round"/>
+  <text x="300" y="346" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#14532d">Bakery &amp; Breads</text>
+</svg>
+

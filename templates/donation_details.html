@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% block title %}{{ donation.food_name }} | FoodShare{% endblock %}
+
+{% block content %}
+<div class="container py-4 py-md-5">
+    <div class="mb-3">
+        <a href="{{ url_for(dashboard_endpoint) }}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="fs-card p-4">
+                <img src="{{ donation.img_url }}" alt="{{ donation.food_name }}" class="fs-detail-img mb-4"
+                    onerror="this.src='/static/images/cat-cooked.svg'">
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span class="fs-role-pill">{{ donation.category }}</span>
+                    <div>
+                        {% if donation.status == 'Pending' %}
+                        <span class="fs-badge fs-badge-pending"><i class="bi bi-hourglass-split"></i>Pending
+                            Review</span>
+                        {% elif donation.status == 'Approved' %}
+                        <span class="fs-badge fs-badge-approved"><i class="bi bi-check-circle-fill"></i>Approved &amp;
+                            Available</span>
+                        {% elif donation.status == 'Requested' %}
+                        <span class="fs-badge fs-badge-requested"><i class="bi bi-truck"></i>Assigned for Pickup</span>
+                        {% elif donation.status == 'Collected' %}
+                        <span class="fs-badge fs-badge-collected"><i class="bi bi-bag-check-fill"></i>Collected</span>
+                        {% else %}
+                        <span class="fs-badge fs-badge-rejected"><i class="bi bi-x-circle-fill"></i>Rejected</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <h2 class="fw-extrabold mb-3">{{ donation.food_name }}</h2>
+
+                <div class="row g-3 small mb-4">
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-light rounded-4 border h-100">
+                            <div class="text-muted">Quantity</div>
+                            <div class="fw-bold fs-6">{{ donation.quantity }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-light rounded-4 border h-100">
+                            <div class="text-muted">Freshness</div>
+                            <div class="fw-bold fs-6">{{ donation.freshness }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-light rounded-4 border h-100">
+                            <div class="text-muted">Packed Date</div>
+                            <div class="fw-bold">{{ donation.packed_formatted or 'Not specified' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 bg-light rounded-4 border h-100">
+                            <div class="text-muted">Best Before / Expiry</div>
+                            <div class="fw-bold text-danger">{{ donation.expiry_formatted }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 small">
+                    <div><i class="bi bi-person-badge text-success me-2"></i><strong>Donor:</strong> {{
+                        donation.donor_name }} {% if donation.donor_org %}({{ donation.donor_org }}){% endif %}</div>
+                    <div><i class="bi bi-geo-alt-fill text-success me-2"></i><strong>Pickup Location:</strong> {{
+                        donation.location }}</div>
+                    <div>
+                        <i class="bi bi-telephone-fill text-success me-2"></i><strong>Contact Details:</strong>
+                        {{ donation.contact if donation.contact else 'Shared once approved / assigned' }}
+                    </div>
+                    <div><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i><strong>Allergens:</strong> {{
+                        donation.allergens }}</div>
+                    {% if donation.notes %}
+                    <div class="mt-2 p-3 rounded-4 bg-success-subtle border border-success-subtle">
+                        <strong>Donor Notes:</strong>
+                        <p class="mb-0 mt-1">{{ donation.notes }}</p>
+                    </div>
+                    {% endif %}
+                    {% if donation.admin_remarks %}
+                    <div class="mt-2 p-3 rounded-4 bg-warning-subtle border">
+                        <strong>Admin Remarks:</strong> {{ donation.admin_remarks }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <!-- Assigned Partner Card -->
+            {% if donation.requester_name %}
+            <div class="fs-card p-4 mb-4 border-primary-subtle bg-primary-subtle">
+                <h5 class="fw-bold mb-2"><i class="bi bi-truck me-2 text-primary"></i>Assigned Pickup Partner</h5>
+                <div class="fw-bold fs-5">{{ donation.requester_name }}</div>
+                <div class="small text-muted">{{ donation.requester_role }} {% if donation.requester_org %}&bull; {{
+                    donation.requester_org }}{% endif %}</div>
+            </div>
+            {% endif %}
+
+            <!-- Role Action Panel -->
+            <div class="fs-card p-4 mb-4">
+                <h5 class="fw-bold mb-3">Actions &amp; Workflow</h5>
+
+                {% if current_user.role in ['NGO', 'Requester'] %}
+                {% if donation.is_assigned_to_me %}
+                <div class="alert alert-success small mb-3">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    You have been assigned to pick up this donation! Contact: <strong>{{ donation.contact }}</strong>
+                </div>
+                {% if donation.status == 'Requested' %}
+                <button class="btn btn-success w-100" id="detailCollectBtn">
+                    <i class="bi bi-bag-check me-2"></i>Mark Pickup as Collected
+                </button>
+                {% endif %}
+                {% elif donation.my_request_status and donation.my_request_status != 'Cancelled' %}
+                <div class="alert alert-info small mb-3">
+                    Your pickup request status: <strong>{{ donation.my_request_status }}</strong>
+                </div>
+                {% if donation.my_request_status == 'Pending' %}
+                <button class="btn btn-outline-danger w-100" id="detailCancelReqBtn"
+                    data-req-id="{{ donation.my_request_id }}">
+                    Cancel Pending Request
+                </button>
+                {% endif %}
+                {% elif donation.status == 'Approved' and not donation.is_expired %}
+                <form id="detailRequestForm">
+                    <div class="mb-3">
+                        <label for="detailPickupNote" class="form-label fw-semibold">Pickup Note</label>
+                        <textarea class="form-control" id="detailPickupNote" rows="3"
+                            placeholder="Arrival time, vehicle/volunteer details..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100" id="detailReqSubmitBtn">
+                        <i class="bi bi-send me-2"></i>Submit Pickup Request
+                    </button>
+                </form>
+                {% else %}
+                <p class="text-muted small mb-0">This donation is not currently open for pickup requests.</p>
+                {% endif %}
+
+                {% elif current_user.role == 'Donor' and donation.is_donor_owner %}
+                {% if donation.status == 'Pending' %}
+                <p class="small text-muted">Awaiting Admin verification before NGOs and Requesters can view and request
+                    this listing.</p>
+                <button class="btn btn-outline-danger w-100" id="detailDeleteBtn">Delete Pending Donation</button>
+                {% elif donation.status == 'Requested' %}
+                <p class="small text-muted">An organization is assigned for pickup. Once handed over, mark it collected:
+                </p>
+                <button class="btn btn-success w-100" id="detailCollectBtn">Mark Pickup as Collected</button>
+                {% elif donation.status == 'Rejected' %}
+                <button class="btn btn-outline-danger w-100" id="detailDeleteBtn">Delete Rejected Donation</button>
+                {% else %}
+                <p class="small text-muted mb-0">Status: <strong>{{ donation.status }}</strong> ({{
+                    donation.request_count }} request(s) received).</p>
+                {% endif %}
+
+                {% elif current_user.role == 'Admin' %}
+                {% if donation.status == 'Pending' %}
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success" id="adminApproveDonBtn"><i class="bi bi-check-lg me-1"></i>Approve
+                        Donation</button>
+                    <button class="btn btn-danger" id="adminRejectDonBtn"><i class="bi bi-x-lg me-1"></i>Reject
+                        Donation</button>
+                </div>
+                {% elif donation.status == 'Requested' %}
+                <button class="btn btn-success w-100" id="detailCollectBtn">Mark Pickup as Collected</button>
+                {% else %}
+                <p class="small text-muted mb-0">Current Status: <strong>{{ donation.status }}</strong></p>
+                {% endif %}
+                {% else %}
+                <p class="small text-muted mb-0">Only NGOs and Requesters can submit pickup requests for approved
+                    donations.</p>
+                {% endif %}
+            </div>
+
+            <!-- Requests List for Admin or Owning Donor -->
+            {% if donation.requests %}
+            <div class="fs-card p-4">
+                <h5 class="fw-bold mb-3">Pickup Requests ({{ donation.requests|length }})</h5>
+                <div class="d-grid gap-3">
+                    {% for r in donation.requests %}
+                    <div class="p-3 rounded-4 border bg-light">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <div>
+                                <strong>{{ r.requester_name }}</strong>
+                                <span class="fs-role-pill ms-1">{{ r.requester_role }}</span>
+                            </div>
+                            <span
+                                class="fs-badge {% if r.status == 'Approved' %}fs-badge-approved{% elif r.status == 'Pending' %}fs-badge-pending{% else %}fs-badge-declined{% endif %}">
+                                {{ r.status }}
+                            </span>
+                        </div>
+                        {% if r.pickup_note %}
+                        <div class="small text-secondary mb-2">"{{ r.pickup_note }}"</div>
+                        {% endif %}
+                        {% if current_user.role == 'Admin' and r.status == 'Pending' and donation.status == 'Approved'
+                        %}
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="btn btn-sm btn-success flex-grow-1"
+                                onclick="adminApproveReq({{ r.id }})">Approve &amp; Assign</button>
+                            <button class="btn btn-sm btn-outline-danger"
+                                onclick="adminDeclineReq({{ r.id }})">Decline</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (() => {
+        const donationId = {{ donation.id }
+    };
+
+    const reqForm = document.getElementById("detailRequestForm");
+    if (reqForm) {
+        reqForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("detailReqSubmitBtn");
+            btn.disabled = true;
+            try {
+                const res = await FoodShare.api(`/api/donations/${donationId}/request`, {
+                    method: "POST",
+                    body: { pickup_note: document.getElementById("detailPickupNote").value.trim() },
+                });
+                FoodShare.toast(res.message, "success");
+                setTimeout(() => location.reload(), 700);
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+                btn.disabled = false;
+            }
+        });
+    }
+
+    const cancelReqBtn = document.getElementById("detailCancelReqBtn");
+    if (cancelReqBtn) {
+        cancelReqBtn.addEventListener("click", async () => {
+            if (!confirm("Cancel your pending pickup request?")) return;
+            try {
+                const res = await FoodShare.api(`/api/requests/${cancelReqBtn.dataset.reqId}/cancel`, { method: "POST" });
+                FoodShare.toast(res.message, "info");
+                setTimeout(() => location.reload(), 600);
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        });
+    }
+
+    const collectBtn = document.getElementById("detailCollectBtn");
+    if (collectBtn) {
+        collectBtn.addEventListener("click", async () => {
+            if (!confirm("Confirm this food donation has been collected?")) return;
+            try {
+                const res = await FoodShare.api(`/api/donations/${donationId}/complete`, { method: "POST" });
+                FoodShare.toast(res.message, "success");
+                setTimeout(() => location.reload(), 600);
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        });
+    }
+
+    const delBtn = document.getElementById("detailDeleteBtn");
+    if (delBtn) {
+        delBtn.addEventListener("click", async () => {
+            if (!confirm("Delete this donation permanently?")) return;
+            try {
+                const res = await FoodShare.api(`/api/donations/${donationId}`, { method: "DELETE" });
+                FoodShare.toast(res.message, "info");
+                setTimeout(() => { window.location.href = "{{ url_for(dashboard_endpoint) }}"; }, 600);
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        });
+    }
+
+    const approveDonBtn = document.getElementById("adminApproveDonBtn");
+    if (approveDonBtn) {
+        approveDonBtn.addEventListener("click", async () => {
+            try {
+                const res = await FoodShare.api(`/api/admin/donations/${donationId}/decision`, {
+                    method: "POST",
+                    body: { decision: "Approved" },
+                });
+                FoodShare.toast(res.message, "success");
+                setTimeout(() => location.reload(), 600);
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        });
+    }
+
+    const rejectDonBtn = document.getElementById("adminRejectDonBtn");
+    if (rejectDonBtn) {
+        rejectDonBtn.addEventListener("click", async () => {
+            const remarks = prompt("Optional reason for rejection:", "") || "";
+            try {
+                const res = await FoodShare.api(`/api/admin/donations/${donationId}/decision`, {
+                    method: "POST",
+                    body: { decision: "Rejected", remarks },
+                });
+                FoodShare.toast(res.message, "warning");
+                setTimeout(() => location.reload(), 600);
+            } catch (err) {
+                FoodShare.toast(err.message, "danger");
+            }
+        });
+    }
+
+    window.adminApproveReq = async (reqId) => {
+        if (!confirm("Approve this requester and automatically decline all other pending requests for this donation?")) return;
+        try {
+            const res = await FoodShare.api(`/api/admin/requests/${reqId}/approve`, { method: "POST" });
+            FoodShare.toast(res.message, "success");
+            setTimeout(() => location.reload(), 700);
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+
+    window.adminDeclineReq = async (reqId) => {
+        try {
+            const res = await FoodShare.api(`/api/admin/requests/${reqId}/decline`, { method: "POST" });
+            FoodShare.toast(res.message, "info");
+            setTimeout(() => location.reload(), 600);
+        } catch (err) {
+            FoodShare.toast(err.message, "danger");
+        }
+    };
+}) ();
+</script>
+{% endblock %}
